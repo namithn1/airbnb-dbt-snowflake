@@ -1,0 +1,67 @@
+name: 'dbt_snowflake_project1'
+version: '1.0.0'
+config-version: 2
+
+# Profile maps to the connection block in profiles.yml
+profile: 'dbt_snowflake_project1'
+
+# ── File paths ────────────────────────────────────────────────────────────────
+model-paths:    ["models"]
+analysis-paths: ["analyses"]
+test-paths:     ["tests"]
+seed-paths:     ["seeds"]
+macro-paths:    ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# ── Variables ─────────────────────────────────────────────────────────────────
+# Override at runtime: dbt run --vars '{"start_date": "2024-01-01"}'
+vars:
+  # Default incremental watermark for ad-hoc backfills
+  start_date: '1900-01-01'
+
+# ── Model configs ─────────────────────────────────────────────────────────────
+models:
+  dbt_snowflake_project1:
+
+    bronze:
+      +materialized: incremental
+      +schema: bronze
+      +tags: ['bronze']
+      +meta:
+        layer: bronze
+        description: "Raw data ingestion — no transformations applied."
+
+    silver:
+      +materialized: incremental
+      +schema: silver
+      +tags: ['silver']
+      +meta:
+        layer: silver
+        description: "Cleaned, validated, and enriched data."
+
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags: ['gold']
+      +meta:
+        layer: gold
+        description: "Analytics-ready models for BI consumption."
+
+      ephemeral:
+        +materialized: ephemeral
+        +tags: ['gold', 'ephemeral']
+
+# ── Snapshot configs ───────────────────────────────────────────────────────────
+snapshots:
+  dbt_snowflake_project1:
+    +schema: gold
+    +target_schema: gold
+
+# ── Seed configs ──────────────────────────────────────────────────────────────
+seeds:
+  dbt_snowflake_project1:
+    +schema: seeds

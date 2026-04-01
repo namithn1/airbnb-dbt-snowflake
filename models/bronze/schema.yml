@@ -1,0 +1,114 @@
+version: 2
+
+models:
+
+  - name: bronze_bookings
+    description: >
+      Raw booking records ingested incrementally from the Airbnb staging layer.
+      No business logic is applied at this layer — all source columns are
+      preserved exactly as received. `_ingested_at` is the only added column
+      and records when the pipeline loaded each batch.
+    columns:
+      - name: booking_id
+        description: Surrogate primary key for a booking.
+        tests:
+          - not_null
+          - unique
+      - name: listing_id
+        description: Foreign key to the listing that was booked.
+        tests:
+          - not_null
+      - name: nights_booked
+        description: Number of nights covered by the booking.
+        tests:
+          - not_null
+      - name: booking_amount
+        description: Nightly rate charged at the time of booking (per night).
+        tests:
+          - not_null
+      - name: booking_date
+        description: Calendar date the booking was made.
+        tests:
+          - not_null
+      - name: service_fee
+        description: Platform service fee applied to the booking.
+      - name: cleaning_fee
+        description: Cleaning fee charged by the host.
+      - name: booking_status
+        description: Current status of the booking.
+        tests:
+          - accepted_values:
+              values: ['confirmed', 'cancelled', 'completed']
+      - name: created_at
+        description: Timestamp the booking record was created in the source system.
+        tests:
+          - not_null
+      - name: _ingested_at
+        description: Pipeline load timestamp — when this row was written to the bronze layer.
+
+  - name: bronze_hosts
+    description: >
+      Raw host records ingested incrementally from the Airbnb staging layer.
+      All source columns are preserved. `_ingested_at` records the load time.
+    columns:
+      - name: host_id
+        description: Surrogate primary key for a host.
+        tests:
+          - not_null
+          - unique
+      - name: host_name
+        description: Display name of the host.
+      - name: host_since
+        description: Date the host joined the platform.
+      - name: is_superhost
+        description: Boolean flag — TRUE if the host holds Superhost status.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['true', 'false', 'TRUE', 'FALSE', true, false]
+      - name: response_rate
+        description: Percentage of guest messages the host responded to (0–100).
+      - name: created_at
+        description: Timestamp the host record was created in the source system.
+        tests:
+          - not_null
+      - name: _ingested_at
+        description: Pipeline load timestamp.
+
+  - name: bronze_listings
+    description: >
+      Full-refresh snapshot of listing records from the Airbnb staging layer.
+      Listings are loaded as a complete table because no reliable watermark
+      column exists in the source. `_ingested_at` records the load time.
+    columns:
+      - name: listing_id
+        description: Surrogate primary key for a listing.
+        tests:
+          - not_null
+          - unique
+      - name: host_id
+        description: Foreign key to the host who owns this listing.
+        tests:
+          - not_null
+      - name: property_type
+        description: Category of the property (e.g. Apartment, House, Villa).
+      - name: room_type
+        description: Type of accommodation offered (e.g. Entire home/apt, Private room).
+      - name: city
+        description: City where the listing is located.
+      - name: country
+        description: Country where the listing is located.
+      - name: accommodates
+        description: Maximum number of guests the listing can accommodate.
+      - name: bedrooms
+        description: Number of bedrooms.
+      - name: bathrooms
+        description: Number of bathrooms.
+      - name: price_per_night
+        description: Listed nightly price in USD.
+        tests:
+          - not_null
+      - name: created_at
+        description: Timestamp the listing record was created in the source system.
+      - name: _ingested_at
+        description: Pipeline load timestamp.

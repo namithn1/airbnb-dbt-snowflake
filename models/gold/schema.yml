@@ -1,0 +1,138 @@
+version: 2
+
+models:
+
+  - name: obt
+    description: >
+      One Big Table — denormalised wide table joining silver_bookings → silver_listings → silver_hosts.
+      Grain: one row per booking.
+    columns:
+      - name: booking_id
+        tests: [not_null, unique]
+      - name: listing_id
+        tests: [not_null]
+      - name: total_booking_amount
+        tests: [not_null]
+      - name: booking_status
+        tests:
+          - accepted_values:
+              values: ['confirmed', 'cancelled', 'completed']
+      - name: price_tag
+        tests:
+          - accepted_values:
+              values: ['low', 'medium', 'high']
+      - name: response_rate_quality
+        tests:
+          - accepted_values:
+              values: ['Very Good', 'Good', 'Average', 'Poor']
+
+  - name: fact_bookings
+    description: >
+      Star-schema fact table. Grain: one row per booking.
+      Contains only foreign keys and numerical measures.
+      Joins: fact_bookings → dim_bookings (booking_id), dim_listings (listing_id), dim_hosts (host_id).
+    columns:
+      - name: booking_id
+        description: FK to dim_bookings.
+        tests: [not_null, unique]
+      - name: listing_id
+        description: FK to dim_listings.
+        tests: [not_null]
+      - name: host_id
+        description: FK to dim_hosts.
+        tests: [not_null]
+      - name: nights_booked
+        description: Number of nights booked.
+        tests: [not_null]
+      - name: booking_amount
+        description: Base nightly cost before fees.
+        tests: [not_null]
+      - name: service_fee
+        description: Platform service fee.
+      - name: cleaning_fee
+        description: Host cleaning fee.
+      - name: total_booking_amount
+        description: Total cost including all fees.
+        tests: [not_null]
+      - name: revenue_per_night
+        description: total_booking_amount / nights_booked, rounded to 2 dp.
+      - name: price_per_night
+        description: Listed nightly rate from the listing.
+      - name: is_superhost_flag
+        description: 1 if host is Superhost, 0 otherwise.
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: response_rate
+        description: Host response rate percentage.
+
+  - name: dim_bookings
+    description: >
+      Dimension table for booking descriptive attributes. Grain: one row per booking.
+      Numeric measures for each booking live in fact_bookings.
+    columns:
+      - name: booking_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: listing_id
+        description: FK to dim_listings.
+        tests: [not_null]
+      - name: booking_date
+        description: Date the booking was made.
+        tests: [not_null]
+      - name: booking_status
+        description: Lifecycle status of the booking.
+        tests:
+          - accepted_values:
+              values: ['confirmed', 'cancelled', 'completed']
+
+  - name: dim_listings
+    description: >
+      Dimension table for listing descriptive attributes. Grain: one row per listing.
+      Joins to fact_bookings on listing_id.
+    columns:
+      - name: listing_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: host_id
+        description: FK to dim_hosts.
+        tests: [not_null]
+      - name: property_type
+        description: Type of property (e.g. Apartment, House).
+      - name: room_type
+        description: Room configuration (e.g. Entire home, Private room).
+      - name: city
+        description: City where the listing is located.
+      - name: country
+        description: Country where the listing is located.
+      - name: accommodates
+        description: Maximum guest capacity.
+      - name: bedrooms
+        description: Number of bedrooms.
+      - name: bathrooms
+        description: Number of bathrooms.
+      - name: price_tag
+        description: Price bucket label derived from price_per_night.
+        tests:
+          - accepted_values:
+              values: ['low', 'medium', 'high']
+
+  - name: dim_hosts
+    description: >
+      Dimension table for host descriptive attributes. Grain: one row per host.
+      Joins to fact_bookings on host_id.
+    columns:
+      - name: host_id
+        description: Primary key.
+        tests: [not_null, unique]
+      - name: host_name
+        description: Display name of the host.
+      - name: host_since
+        description: Date the host joined the platform.
+      - name: is_superhost
+        description: Boolean — Superhost status.
+      - name: response_rate_quality
+        description: Categorical quality label for response rate.
+        tests:
+          - accepted_values:
+              values: ['Very Good', 'Good', 'Average', 'Poor']

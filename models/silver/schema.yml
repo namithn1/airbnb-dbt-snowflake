@@ -1,0 +1,134 @@
+version: 2
+
+models:
+
+  - name: silver_bookings
+    description: >
+      Cleaned and enriched booking records. Built incrementally from `bronze_bookings`
+      using a merge strategy on `booking_id`. Adds `total_booking_amount` (derived cost),
+      coalesces fee columns to zero, and filters out records with NULL critical fields.
+    columns:
+      - name: booking_id
+        description: Primary key — unique identifier for each booking.
+        tests:
+          - not_null
+          - unique
+      - name: listing_id
+        description: Foreign key referencing the listing that was booked.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_listings')
+              field: listing_id
+      - name: nights_booked
+        description: Number of nights covered by the booking.
+        tests:
+          - not_null
+      - name: booking_amount
+        description: Nightly rate charged per night at the time of booking.
+        tests:
+          - not_null
+      - name: booking_date
+        description: Date the booking was made.
+        tests:
+          - not_null
+      - name: service_fee
+        description: Platform service fee (NULL-safe — defaults to 0).
+      - name: cleaning_fee
+        description: Host cleaning fee (NULL-safe — defaults to 0).
+      - name: total_booking_amount
+        description: >
+          Total cost = ROUND(nights_booked × booking_amount, 2) + cleaning_fee + service_fee.
+          Computed via the `multiply()` macro.
+        tests:
+          - not_null
+      - name: booking_status
+        description: Lifecycle status of the booking.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['confirmed', 'cancelled', 'completed']
+      - name: created_at
+        description: Source-system record creation timestamp (used as incremental watermark).
+        tests:
+          - not_null
+
+  - name: silver_hosts
+    description: >
+      Cleaned and enriched host records. Built incrementally from `bronze_hosts`
+      using a merge strategy on `host_id`. Normalises `host_name` (spaces → underscores),
+      adds `response_rate_quality` category, and guards against NULL response rates.
+    columns:
+      - name: host_id
+        description: Primary key — unique identifier for each host.
+        tests:
+          - not_null
+          - unique
+      - name: host_name
+        description: Host display name with spaces replaced by underscores.
+        tests:
+          - not_null
+      - name: host_since
+        description: Date the host registered on the platform.
+      - name: is_superhost
+        description: Boolean — TRUE if the host holds Superhost status.
+      - name: response_rate
+        description: Percentage of messages responded to (0–100). NULL-safe — defaults to 0.
+      - name: response_rate_quality
+        description: >
+          Categorical label derived from `response_rate`:
+            > 95  → 'Very Good' | > 80  → 'Good' | > 60  → 'Average' | ≤ 60  → 'Poor'
+        tests:
+          - accepted_values:
+              values: ['Very Good', 'Good', 'Average', 'Poor']
+      - name: created_at
+        description: Source-system record creation timestamp.
+        tests:
+          - not_null
+
+  - name: silver_listings
+    description: >
+      Cleaned and enriched listing records. Built incrementally from `bronze_listings`
+      using a merge strategy on `listing_id`. Adds `price_tag` ('low'/'medium'/'high')
+      via the `tag()` macro and coalesces bathrooms to 0 when NULL.
+    columns:
+      - name: listing_id
+        description: Primary key — unique identifier for each listing.
+        tests:
+          - not_null
+          - unique
+      - name: host_id
+        description: Foreign key referencing the host who owns this listing.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('silver_hosts')
+              field: host_id
+      - name: property_type
+        description: Category of the property (e.g. Apartment, House, Villa).
+      - name: room_type
+        description: Type of accommodation (e.g. Entire home/apt, Private room).
+      - name: city
+        description: City where the listing is located.
+      - name: country
+        description: Country where the listing is located.
+      - name: accommodates
+        description: Maximum number of guests the listing can accommodate.
+      - name: bedrooms
+        description: Number of bedrooms.
+      - name: bathrooms
+        description: Number of bathrooms. NULL-safe — defaults to 0.
+      - name: price_per_night
+        description: Listed nightly price in USD.
+        tests:
+          - not_null
+      - name: price_tag
+        description: >
+          Price bucket derived by the `tag()` macro:
+            < $100  → 'low' | < $200  → 'medium' | ≥ $200  → 'high'
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['low', 'medium', 'high']
+      - name: created_at
+        description: Source-system record creation timestamp.

@@ -1,0 +1,25 @@
+dbt_snowflake_project1:
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'AIRBNB') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'DBT_SCHEMA') }}"
+      threads: "{{ env_var('SNOWFLAKE_THREADS', '4') | int }}"
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'AIRBNB') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'DBT_SCHEMA') }}"
+      threads: "{{ env_var('SNOWFLAKE_THREADS', '8') | int }}"
+
+  target: dev

@@ -1,0 +1,10 @@
+packages:
+  # dbt-utils: generic test helpers, cross-db macros, date utilities
+  # https://hub.getdbt.com/dbt-labs/dbt_utils/latest/
+  - package: dbt-labs/dbt_utils
+    version: [">=1.0.0", "<2.0.0"]
+
+  # dbt-expectations: Great Expectations-style column-level tests
+  # https://hub.getdbt.com/calogica/dbt_expectations/latest/
+  - package: calogica/dbt_expectations
+    version: [">=0.10.0", "<1.0.0"]

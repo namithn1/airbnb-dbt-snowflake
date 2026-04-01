@@ -1,0 +1,47 @@
+# ExampleProfiles.yml
+# Copy this file to profiles.yml and set the environment variables below.
+# NEVER commit profiles.yml to version control — it is gitignored.
+#
+# Required environment variables:
+#   SNOWFLAKE_ACCOUNT   — e.g. abc12345.us-east-1
+#   SNOWFLAKE_USER      — your Snowflake login user
+#   SNOWFLAKE_PASSWORD  — your Snowflake password
+#
+# Optional (defaults shown):
+#   SNOWFLAKE_ROLE      — ACCOUNTADMIN (dev) | TRANSFORMER (prod)
+#   SNOWFLAKE_WAREHOUSE — COMPUTE_WH
+#   SNOWFLAKE_DATABASE  — AIRBNB
+#   SNOWFLAKE_SCHEMA    — DBT_SCHEMA
+#   SNOWFLAKE_THREADS   — 4 (dev) | 8 (prod)
+#
+# Quick start:
+#   export SNOWFLAKE_ACCOUNT=<your_account>
+#   export SNOWFLAKE_USER=<your_user>
+#   export SNOWFLAKE_PASSWORD=<your_password>
+#   cp ExampleProfiles.yml profiles.yml
+
+dbt_snowflake_project1:
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'AIRBNB') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'DBT_SCHEMA') }}"
+      threads: "{{ env_var('SNOWFLAKE_THREADS', '4') | int }}"
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'AIRBNB') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'DBT_SCHEMA') }}"
+      threads: "{{ env_var('SNOWFLAKE_THREADS', '8') | int }}"
+
+  target: dev
